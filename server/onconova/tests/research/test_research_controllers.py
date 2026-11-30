@@ -1,5 +1,5 @@
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 
 from django.test import TestCase
 from parameterized import parameterized
@@ -83,6 +83,78 @@ class TestCohortController(CrudApiControllerTestCase):
             use_https=True,
             access_level=access_level,
         )
+
+    def test_get_cohort_cases_keeps_cases_when_diagnosis_age_cannot_be_binned(self):
+        cohort = factories.CohortFactory.create()
+        case_negative = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2015, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_negative, assertion_date=date(2009, 1, 1)
+        )
+        case_zero = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2020, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_zero, assertion_date=date(2020, 6, 1)
+        )
+        case_normal = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1975, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_normal, assertion_date=date(2020, 6, 1)
+        )
+        cohort.cases.set([case_negative, case_zero, case_normal])
+
+        response = self.call_api_endpoint(
+            "GET",
+            f"/{cohort.id}/cases?limit=15&offset=0",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(200,),
+        )
+        self.assertEqual(response.status_code, 200)
+        payload = response.json()
+        self.assertEqual(payload["count"], 3)
+        by_id = {item["id"]: item for item in payload["items"]}
+        self.assertIsNone(by_id[str(case_negative.id)]["ageAtDiagnosis"])
+        self.assertEqual(by_id[str(case_negative.id)]["age"], "<20")
+        self.assertEqual(by_id[str(case_zero.id)]["ageAtDiagnosis"], "<20")
+        self.assertEqual(by_id[str(case_normal.id)]["ageAtDiagnosis"], "45-49")
+
+        # Un-anonymized access requires case-management permissions
+        self.call_api_endpoint(
+            "GET",
+            f"/{cohort.id}/cases?anonymized=false",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(403,),
+        )
+        elevated_response = self.call_api_endpoint(
+            "GET",
+            f"/{cohort.id}/cases?anonymized=false",
+            authenticated=True,
+            use_https=True,
+            access_level=2,
+            expected_responses=(200,),
+        )
+        self.assertEqual(elevated_response.status_code, 200)
+        elevated_by_id = {
+            item["id"]: item for item in elevated_response.json()["items"]
+        }
+        self.assertEqual(elevated_by_id[str(case_negative.id)]["ageAtDiagnosis"], -6)
+        self.assertEqual(elevated_by_id[str(case_zero.id)]["ageAtDiagnosis"], 0)
 
 
 class TestCohortTraitsController(ApiControllerTestMixin, TestCase):

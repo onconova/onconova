@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.test import TestCase
 from parameterized import parameterized
 
@@ -149,7 +151,39 @@ class TestCohortAnalysisController(ApiControllerTestMixin, TestCase):
                 result.metadata.cohortPopulation, self.cohort.cases.count()
             )
 
-            self.assertNotEqual(len(result.metadata.cohortId), self.cohort.id)
-            self.assertNotEqual(
-                result.metadata.cohortPopulation, self.cohort.cases.count()
-            )
+    def test_get_cohort_age_at_diagnosis_distribution_with_unbinnable_diagnosis_age(self):
+        cohort = factories.CohortFactory.create()
+        case_unbinnable = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2015, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_unbinnable, assertion_date=date(2009, 1, 1)
+        )
+        case_valid = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1975, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_valid, assertion_date=date(2020, 6, 1)
+        )
+        cohort.cases.set([case_unbinnable, case_valid])
+
+        response = self.call_api_endpoint(
+            "GET",
+            f"/{cohort.id}/analysis/distribution?property=ageAtDiagnosis",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(200,),
+        )
+        self.assertEqual(response.status_code, 200)
+        result = schemas.Distribution.model_validate(response.json())
+        counts_by_category = {item.category: item.counts for item in result.items}
+        self.assertEqual(counts_by_category.get("45-49"), 1)
+        self.assertEqual(counts_by_category.get("None"), 1)
+        self.assertEqual(result.metadata.cohortPopulation, 2)

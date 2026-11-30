@@ -10,8 +10,10 @@
                 </div>
                 <div class="flex mx-auto my-3 gap-3 w-full">
                     <div>
-                        @if (loading() || traits().isLoading()) {
+                        @if (loading() || traits().isLoading() || genderCount.isLoading()) {
                             <p-skeleton height="10rem" width="15rem"/>
+                        } @else if (genderCount.error()) {
+                            <p-message severity="warn">Unable to load gender distribution.</p-message>
                         } @else {
                             @if (genderCount.value(); as data) {
                                 <onconova-doughnut-graph [data]="data.items"/>
@@ -19,8 +21,10 @@
                         }
                     </div>
                     <div>
-                        @if (loading() || traits().isLoading()) {
+                        @if (loading() || traits().isLoading() || vitalStatusCount.isLoading()) {
                             <p-skeleton height="10rem" width="15rem"/>
+                        } @else if (vitalStatusCount.error()) {
+                            <p-message severity="warn">Unable to load vital status distribution.</p-message>
                         } @else {
                             @if (vitalStatusCount.value(); as data) {
                                 <onconova-doughnut-graph [data]="data.items"/>
@@ -30,8 +34,10 @@
                 </div>
                 <div>
                     <div class="mt-3 mr-4">
-                        @if (loading() || traits().isLoading()) {
+                        @if (loading() || traits().isLoading() || ageCount.isLoading()) {
                             <p-skeleton height="15rem"/>
+                        } @else if (ageCount.error()) {
+                            <p-message severity="warn">Unable to load age distribution.</p-message>
                         } @else {
                             @if (ageCount.value(); as data) {
                                 <onconova-distribution-graph [data]="data.items"/>
@@ -46,8 +52,10 @@
                     Distribution of age at the time of the diagnosis of the first primary neoplastic entity. 
                 </div>
                 <div class="mt-3 mr-4">
-                    @if (loading() || traits().isLoading()) {
+                    @if (loading() || traits().isLoading() || ageAtDiagnosisCount.isLoading()) {
                         <p-skeleton height="15rem"/>
+                    } @else if (ageAtDiagnosisCount.error()) {
+                        <p-message severity="warn">Unable to load age at diagnosis distribution.</p-message>
                     } @else {
                         @if (ageAtDiagnosisCount.value(); as data) {
                             <onconova-distribution-graph [data]="data.items"/>
@@ -59,8 +67,10 @@
                     Distribution of general topographical sites of the neoplastic entities in the cohort. 
                 </div>
                 <div class="mt-3 mr-4">
-                    @if (loading() || traits().isLoading()) {
+                    @if (loading() || traits().isLoading() || neoplasticSitesCount.isLoading()) {
                         <p-skeleton height="15rem"/>
+                    } @else if (neoplasticSitesCount.error()) {
+                        <p-message severity="warn">Unable to load neoplastic sites distribution.</p-message>
                     } @else {
                         @if (neoplasticSitesCount.value(); as data) {
                             <onconova-doughnut-graph [data]="data.items" legendPosition="right" width="30rem"/>

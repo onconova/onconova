@@ -181,7 +181,10 @@ class Cohort(BaseModel):
             return OrderedDict()
         values = cases.annotate(trait=F(trait)).values_list("trait", flat=True)
         if anonymization:
-            values = [anonymization(value) if value else value for value in values]
+            values = [
+                anonymization(value) if value is not None else value
+                for value in values
+            ]
         return OrderedDict(
             [
                 (str(key), (count, round(count / len(values) * 100.0, 4)))

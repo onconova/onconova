@@ -261,29 +261,49 @@
 
 
                                 <ng-template #list let-data>
-                                    <p-table [value]="data" styleClass="mt-3">
-                                        <ng-template pTemplate="header">
-                                            <tr>
-                                                <th>Case</th>
-                                                <th class="text-center">Diagnosis</th>
-                                                <th class="text-center">Contributors</th>
-                                                <th class="text-center">Created</th>
-                                                <th class="text-center">Last Updated</th>
-                                                <th class="text-center">Completion</th>
-                                                <th class="text-center">Consent</th>
-                                                <th></th>
-                                            </tr>
-                                        </ng-template>
-                                        <ng-template pTemplate="body" let-case>
-                                            <tr onconova-case-search-item 
-                                                @fadeAnimation
-                                                layout="row"
-                                                [ngClass]="case.consentStatus !== 'valid' ? 'onconova-cohort-invalid-case' : ''"
-                                                [case]="case"
-                                                (onDelete)="cohortCases.reload()"
-                                                ></tr>
-                                        </ng-template>
-                                    </p-table>
+                                    @if (cohortCases.isLoading()) {
+                                        <div class="flex flex-column gap-3 mt-3">
+                                            @for (_ of [].constructor(6); track $index) {
+                                                <p-skeleton width="100%" height="3rem"/>
+                                            }
+                                        </div>
+                                    } @else if (cohortCases.error()) {
+                                        <div class="flex flex-column align-items-start gap-2 mt-3">
+                                            <p-message severity="error" icon="pi pi-exclamation-triangle">
+                                                An error occurred while loading the cohort cases.
+                                            </p-message>
+                                            <p-button
+                                                label="Retry"
+                                                icon="pi pi-refresh"
+                                                size="small"
+                                                [outlined]="true"
+                                                (onClick)="cohortCases.reload()"/>
+                                        </div>
+                                    } @else {
+                                        <p-table [value]="data" styleClass="mt-3">
+                                            <ng-template pTemplate="header">
+                                                <tr>
+                                                    <th>Case</th>
+                                                    <th class="text-center">Diagnosis</th>
+                                                    <th class="text-center">Contributors</th>
+                                                    <th class="text-center">Created</th>
+                                                    <th class="text-center">Last Updated</th>
+                                                    <th class="text-center">Completion</th>
+                                                    <th class="text-center">Consent</th>
+                                                    <th></th>
+                                                </tr>
+                                            </ng-template>
+                                            <ng-template pTemplate="body" let-case>
+                                                <tr onconova-case-search-item 
+                                                    @fadeAnimation
+                                                    layout="row"
+                                                    [ngClass]="case.consentStatus !== 'valid' ? 'onconova-cohort-invalid-case' : ''"
+                                                    [case]="case"
+                                                    (onDelete)="cohortCases.reload()"
+                                                    ></tr>
+                                            </ng-template>
+                                        </p-table>
+                                    }
                                 </ng-template>    
 
                                 <ng-template #grid let-cases>
@@ -310,7 +330,17 @@
                                             }
                                         </div>
                                     } @else if (cohortCases.error()) {
-                                        An error occurred while loading the cohort cases.
+                                        <div class="flex flex-column align-items-start gap-2 mt-3">
+                                            <p-message severity="error" icon="pi pi-exclamation-triangle">
+                                                An error occurred while loading the cohort cases.
+                                            </p-message>
+                                            <p-button
+                                                label="Retry"
+                                                icon="pi pi-refresh"
+                                                size="small"
+                                                [outlined]="true"
+                                                (onClick)="cohortCases.reload()"/>
+                                        </div>
                                     } @else {
                                         <div class="grid mt-3">
                                             @for (case of cases; track case.id; let first = $first;) { 
@@ -319,6 +349,44 @@
                                                 </div>    
                                             }
                                         </div>
+                                    }
+                                </ng-template>
+
+                                <ng-template #emptymessage>
+                                    @if (cohortCases.isLoading()) {
+                                        <div class="grid gap-5 mt-5">
+                                            @for (_ of [].constructor(6); track $index) {
+                                                <div class="onconova-case-search-item-card">
+                                                    <div class="flex my-3">
+                                                        <p-skeleton width="5rem" height="5rem"/>
+                                                        <div class="flex flex-column mx-3">
+                                                            <p-skeleton width="10rem" height="1.5rem" class="mb-2 mt-3" />
+                                                            <p-skeleton width="20rem" height="1.5rem"/>
+                                                        </div>
+                                                    </div>
+                                                    <div class="mb-3 mt-4">
+                                                        <p-skeleton width="100%" height="2rem"/>
+                                                    </div>
+                                                    <div class="my-3 mb-5">
+                                                        <p-skeleton width="100%" height="2rem"/>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    } @else if (cohortCases.error()) {
+                                        <div class="flex flex-column align-items-start gap-2 mt-3">
+                                            <p-message severity="error" icon="pi pi-exclamation-triangle">
+                                                An error occurred while loading the cohort cases.
+                                            </p-message>
+                                            <p-button
+                                                label="Retry"
+                                                icon="pi pi-refresh"
+                                                size="small"
+                                                [outlined]="true"
+                                                (onClick)="cohortCases.reload()"/>
+                                        </div>
+                                    } @else {
+                                        <div class="text-muted py-4 text-center">No cases found in this cohort.</div>
                                     }
                                 </ng-template>
                             </p-dataView>

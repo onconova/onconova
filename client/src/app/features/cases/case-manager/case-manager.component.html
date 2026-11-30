@@ -103,7 +103,11 @@
                 <small class="text-muted">Age at diagnosis</small>
                 <div class="header-stat-value">
                     @if (case$.value(); as case) {
-                        @if (case.overallSurvival !== null) { {{ case.ageAtDiagnosis }} years } @else { - }
+                        @if (case.ageAtDiagnosis !== null && case.ageAtDiagnosis !== undefined) {
+                            {{ case.ageAtDiagnosis }} years
+                        } @else {
+                            <span [pTooltip]="primaryEntity.value() ? 'Age at diagnosis is unavailable for this case' : ''" tooltipPosition="top">-</span>
+                        }
                     } @else {
                         <p-skeleton width="8rem" height="1.3rem" />
                     }
@@ -114,7 +118,7 @@
                 <small class="text-muted">Overall survival</small>
                 <div class="header-stat-value">
                     @if (case$.value(); as case) {
-                        @if (case.overallSurvival !== null) { {{ case.overallSurvival | number:'1.0-0' }} months } @else { - }
+                        @if (case.overallSurvival !== null && case.overallSurvival !== undefined) { {{ case.overallSurvival | number:'1.0-0' }} months } @else { - }
                     } @else {
                         <p-skeleton width="8rem" height="1.3rem" />
                     }

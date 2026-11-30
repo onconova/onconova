@@ -1,3 +1,5 @@
+from datetime import date
+
 from django.test import TestCase
 from parameterized import parameterized
 
@@ -12,6 +14,91 @@ class TestPatientCaseController(CrudApiControllerTestCase):
     MODEL = models.PatientCase
     SCHEMA = schemas.PatientCase
     CREATE_SCHEMA = schemas.PatientCaseCreate
+
+    def test_patient_case_list_and_detail_handle_unbinnable_diagnosis_age(self):
+        case_negative = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2015, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_negative, assertion_date=date(2009, 1, 1)
+        )
+        case_zero = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2020, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_zero, assertion_date=date(2020, 6, 1)
+        )
+
+        # Sorting ascending by ageAtDiagnosis places the negative-age case first
+        list_response = self.call_api_endpoint(
+            "GET",
+            "?ordering=ageAtDiagnosis&limit=15&offset=0",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(200,),
+        )
+        self.assertEqual(list_response.status_code, 200)
+        items = list_response.json()["items"]
+        self.assertGreaterEqual(len(items), 2)
+        self.assertEqual(items[0]["id"], str(case_negative.id))
+        self.assertIsNone(items[0]["ageAtDiagnosis"])
+        self.assertEqual(items[0]["age"], "<20")
+        self.assertEqual(items[1]["id"], str(case_zero.id))
+        self.assertEqual(items[1]["ageAtDiagnosis"], "<20")
+
+        # Single case detail anonymized
+        detail_response = self.call_api_endpoint(
+            "GET",
+            f"/{case_negative.id}",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(200,),
+        )
+        self.assertEqual(detail_response.status_code, 200)
+        detail = detail_response.json()
+        self.assertIsNone(detail["ageAtDiagnosis"])
+        self.assertEqual(detail["age"], "<20")
+        self.assertIsNotNone(detail["overallSurvival"])
+
+        # Single case detail un-anonymized enforces permissions and preserves raw age
+        self.call_api_endpoint(
+            "GET",
+            f"/{case_negative.id}?anonymized=false",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(403,),
+        )
+        elevated_detail = self.call_api_endpoint(
+            "GET",
+            f"/{case_negative.id}?anonymized=false",
+            authenticated=True,
+            use_https=True,
+            access_level=2,
+            expected_responses=(200,),
+        )
+        self.assertEqual(elevated_detail.status_code, 200)
+        self.assertEqual(elevated_detail.json()["ageAtDiagnosis"], -6)
+
+        # Zero diagnosis age is anonymized into <20, not left as raw 0
+        zero_detail = self.call_api_endpoint(
+            "GET",
+            f"/{case_zero.id}",
+            authenticated=True,
+            use_https=True,
+            access_level=1,
+            expected_responses=(200,),
+        )
+        self.assertEqual(zero_detail.status_code, 200)
+        self.assertEqual(zero_detail.json()["ageAtDiagnosis"], "<20")
 
 
 class TestNeoplasticEntityController(CrudApiControllerTestCase):

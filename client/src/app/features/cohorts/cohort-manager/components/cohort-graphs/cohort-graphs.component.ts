@@ -60,23 +60,23 @@ export class CohortGraphsComponent {
     })    
 
     public ageCount = rxResource({
-        request: () => ({cohortId: this.cohort().id, therapyLine: this.selectedTherapyLine(), property: "age" as const}),
+        request: () => ({cohortId: this.cohort().id, property: "age" as const}),
         loader: ({request}) => this.#analysisService.getCohortPropertyDistribution(request)
     })
     public ageAtDiagnosisCount = rxResource({
-        request: () => ({cohortId: this.cohort().id, therapyLine: this.selectedTherapyLine(), property: "ageAtDiagnosis" as const}),
+        request: () => ({cohortId: this.cohort().id, property: "ageAtDiagnosis" as const}),
         loader: ({request}) => this.#analysisService.getCohortPropertyDistribution(request)
     })
     public genderCount = rxResource({
-        request: () => ({cohortId: this.cohort().id, therapyLine: this.selectedTherapyLine(), property: "gender" as const}),
+        request: () => ({cohortId: this.cohort().id, property: "gender" as const}),
         loader: ({request}) => this.#analysisService.getCohortPropertyDistribution(request)
     })
     public neoplasticSitesCount = rxResource({
-        request: () => ({cohortId: this.cohort().id, therapyLine: this.selectedTherapyLine(), property: "neoplasticSites" as const}),
+        request: () => ({cohortId: this.cohort().id, property: "neoplasticSites" as const}),
         loader: ({request}) => this.#analysisService.getCohortPropertyDistribution(request)
     })
     public vitalStatusCount = rxResource({
-        request: () => ({cohortId: this.cohort().id, therapyLine: this.selectedTherapyLine(), property: "vitalStatus" as const}),
+        request: () => ({cohortId: this.cohort().id, property: "vitalStatus" as const}),
         loader: ({request}) => this.#analysisService.getCohortPropertyDistribution(request)
     })
     public therapyLinesCount = computed(() => this.traits().value()?.therapyLines)
