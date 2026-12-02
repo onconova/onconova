@@ -2,7 +2,7 @@
 # ANGULAR-BASE
 # Sets up Node and Angular
 ########################################
-FROM node:22-bullseye  AS angular-base
+FROM node:22-bookworm  AS angular-base
 
 ARG ROOT_CA_CERTIFICATES=
 
@@ -24,10 +24,10 @@ RUN npm install
 # Install Debian packages
 RUN apt-get update && apt-get install -y \
     # Dependencies for entrypoint.sh
-    gettext=0.21-* \
+    gettext \
     # Dependencies for OpenAPI Generator 
-    default-jre=2:1.* \
-    curl=7.74.* 
+    default-jre \
+    curl
 
 # Generate the Onconova API client package
 COPY openapi.json generate-api-client.sh ./
@@ -54,10 +54,10 @@ FROM angular-base AS development
 USER root
 RUN apt-get update && apt-get install -y \
     # Dependencies for headless Chromium browser
-    libxkbcommon-x11-0=1.0.* \ 
-    libgbm-dev=20.3.* \ 
-    chromium=120.0.* \
-    chromium-driver=120.0.*
+    libxkbcommon-x11-0 \
+    libgbm-dev \
+    chromium \
+    chromium-driver
 # Serve angular application
 ENTRYPOINT ["/app/entrypoint.sh", "--files", "/app/src/environments/env.js", "--files", "/app/src/plugins/plugins.env.js"]
 CMD ["ng", "serve", "--host", "0.0.0.0", "--port", "80", "--configuration", "development", "--disable-host-check"]
