@@ -113,14 +113,34 @@ class TestAnonymizeAge(unittest.TestCase):
         self.assertEqual(anonymize_age(Age(92)), AgeBin.OVER_90)
 
     def test_edge_cases(self):
+        self.assertEqual(anonymize_age(Age(0)), AgeBin.SUB_20)
+        self.assertEqual(anonymize_age(Age(19)), AgeBin.SUB_20)
         self.assertEqual(anonymize_age(Age(20)), AgeBin.AGE_20_24)
         self.assertEqual(anonymize_age(Age(90)), AgeBin.OVER_90)
+        self.assertEqual(anonymize_age(Age(150)), AgeBin.OVER_90)
 
     def test_invalid_age_values(self):
         with self.assertRaises(ValueError):
             anonymize_age(Age(-1))
         with self.assertRaises(ValueError):
+            anonymize_age(Age(151))
+        with self.assertRaises(ValueError):
             anonymize_age(Age(1000))
+
+    def test_optional_age_keeps_impossible_values_empty(self):
+        from onconova.core.anonymization import anonymize_optional_age
+
+        self.assertIsNone(anonymize_optional_age(None))
+        self.assertIsNone(anonymize_optional_age(Age(-1)))
+        self.assertIsNone(anonymize_optional_age(Age(-6)))
+        self.assertIsNone(anonymize_optional_age(Age(151)))
+        self.assertIsNone(anonymize_optional_age(Age(1000)))
+        self.assertEqual(anonymize_optional_age(Age(0)), AgeBin.SUB_20)
+        self.assertEqual(anonymize_optional_age(Age(18)), AgeBin.SUB_20)
+        self.assertEqual(anonymize_optional_age(Age(150)), AgeBin.OVER_90)
+        self.assertEqual(
+            anonymize_optional_age(AgeBin.AGE_45_49), AgeBin.AGE_45_49
+        )
 
 
 class TestAnonymizePersonalDate(unittest.TestCase):
@@ -278,6 +298,24 @@ class TestAnonymizationMixin(unittest.TestCase):
         with patch.object(self.DummySchema, "__post_anonymization_hook__") as hook:
             self.obj = self.obj.model_validate(self.obj)
             hook.assert_called_once()
+
+    def test_anonymization_applied_to_zero_age_and_skipped_for_empty_string(self):
+        from onconova.core.anonymization import anonymize_optional_age
+
+        class AgeSchema(Schema, AnonymizationMixin):
+            anonymized: bool = True
+            age: Age | AgeBin | None = None
+            label: str = ""
+
+            __anonymization_fields__ = ("age", "label")
+            __anonymization_functions__ = {"age": anonymize_optional_age}
+
+        zero_age_obj = AgeSchema.model_validate({"anonymized": True, "age": Age(0), "label": ""})
+        self.assertEqual(zero_age_obj.age, AgeBin.SUB_20)
+        self.assertEqual(zero_age_obj.label, "")
+
+        negative_age_obj = AgeSchema.model_validate({"anonymized": True, "age": Age(-3), "label": ""})
+        self.assertIsNone(negative_age_obj.age)
 
 
 class TestAnonymizationBase(unittest.TestCase):

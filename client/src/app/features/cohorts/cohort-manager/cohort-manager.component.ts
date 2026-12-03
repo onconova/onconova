@@ -1,4 +1,5 @@
 import { CommonModule, Location } from '@angular/common';
+import { animate, state, style, transition, trigger } from '@angular/animations';
 import { Component, inject, computed, input, effect, signal, Signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, FormGroup, FormsModule, Validators } from '@angular/forms';
 
@@ -76,7 +77,14 @@ import { Avatar } from 'primeng/avatar';
         Button,
         Card,
         Chip,
-    ]
+    ],
+    animations: [
+        trigger('fadeAnimation', [
+            state('void', style({ opacity: 0 })),
+            transition(':enter', [animate('500ms ease-in')]),
+            transition(':leave', [animate('500ms ease-out')]),
+        ]),
+    ],
 })
 export class CohortBuilderComponent {
     

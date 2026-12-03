@@ -10,7 +10,7 @@ from django.db.models.query import QuerySet
 from ninja import Field, Schema
 from pydantic import AliasChoices
 
-from onconova.core.anonymization import anonymize_age
+from onconova.core.anonymization import anonymize_age, anonymize_optional_age
 from onconova.core.types import Nullable
 from onconova.oncology.models import (
     GenomicVariant,
@@ -521,7 +521,7 @@ class Distribution(Schema, AnalysisMetadataMixin):
             age={"lookup": "age", "anonymization": anonymize_age},
             ageAtDiagnosis={
                 "lookup": "age_at_diagnosis",
-                "anonymization": anonymize_age,
+                "anonymization": anonymize_optional_age,
             },
             gender={"lookup": "gender__display"},
             neoplasticSites={

@@ -1,15 +1,20 @@
 import unittest
 from collections import Counter, OrderedDict
-from datetime import datetime
+from datetime import date, datetime
 from random import random, seed
 from unittest.mock import MagicMock
 
 from django.core.exceptions import FieldError
 from django.test import TestCase
 
+from onconova.core.anonymization import anonymize_optional_age
 from onconova.core.utils import average, percentile, std
 from onconova.research.models.cohort import Cohort
-from onconova.tests.factories import PatientCaseFactory, UserFactory
+from onconova.tests.factories import (
+    PatientCaseFactory,
+    PrimaryNeoplasticEntityFactory,
+    UserFactory,
+)
 
 
 class TestGetCohortPopulation(TestCase):
@@ -165,3 +170,50 @@ class TestGetCohortTraitCounts(TestCase):
             self.cohort.get_cohort_trait_average(
                 self.cohort.cases.all(), "invalid_trait"
             )
+
+    def test_trait_counts_with_anonymize_optional_age(self):
+        cohort = Cohort.objects.create(name="Diagnosis Age Cohort")
+        case_valid = PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1975, 1, 1),
+            date_of_death=None,
+        )
+        PrimaryNeoplasticEntityFactory.create(
+            case=case_valid, assertion_date=date(2020, 6, 1)
+        )
+        case_zero = PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2020, 1, 1),
+            date_of_death=None,
+        )
+        PrimaryNeoplasticEntityFactory.create(
+            case=case_zero, assertion_date=date(2020, 6, 1)
+        )
+        case_negative = PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2020, 1, 1),
+            date_of_death=None,
+        )
+        PrimaryNeoplasticEntityFactory.create(
+            case=case_negative, assertion_date=date(2014, 1, 1)
+        )
+        case_missing = PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1990, 1, 1),
+            date_of_death=None,
+        )
+        cohort.cases.set([case_valid, case_zero, case_negative, case_missing])
+
+        result = cohort.get_cohort_trait_counts(
+            cohort.valid_cases.all(),
+            "age_at_diagnosis",
+            anonymization=anonymize_optional_age,
+        )
+        self.assertEqual(result["45-49"], (1, 25.0))
+        self.assertEqual(result["<20"], (1, 25.0))
+        self.assertEqual(result["None"], (2, 50.0))
+        self.assertNotIn("0", result)

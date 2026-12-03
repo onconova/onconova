@@ -304,4 +304,71 @@ class TestCountTreatmentResponseByTherapyLine(TestCase):
         self.cohort.cases.clear()
         result = TherapyLineResponseDistribution.calculate(self.cohort, "CLoT1").items
         self.assertEqual([], result)
-        self.assertEqual([], result)
+
+
+class TestDistributionCalculation(TestCase):
+
+    def test_age_at_diagnosis_distribution_handles_unbinnable_and_zero_ages(self):
+        cohort = factories.CohortFactory.create()
+        case_normal = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1975, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_normal, assertion_date=date(2020, 6, 1)
+        )
+        case_infant = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2020, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_infant, assertion_date=date(2020, 6, 1)
+        )
+        case_negative = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2015, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case_negative, assertion_date=date(2009, 1, 1)
+        )
+        case_no_entity = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(1985, 1, 1),
+            date_of_death=None,
+        )
+        cohort.cases.set([case_normal, case_infant, case_negative, case_no_entity])
+
+        distribution = Distribution.calculate(cohort, "ageAtDiagnosis")
+        by_category = {item.category: item for item in distribution.items}
+
+        self.assertEqual(by_category["45-49"].counts, 1)
+        self.assertEqual(by_category["<20"].counts, 1)
+        self.assertEqual(by_category["None"].counts, 2)
+        self.assertNotIn("0", by_category)
+        self.assertEqual(sum(item.counts for item in distribution.items), 4)
+
+    def test_age_at_diagnosis_distribution_when_all_cases_are_unbinnable(self):
+        cohort = factories.CohortFactory.create()
+        case = factories.PatientCaseFactory.create(
+            consent_status="valid",
+            vital_status="alive",
+            date_of_birth=date(2015, 1, 1),
+            date_of_death=None,
+        )
+        factories.PrimaryNeoplasticEntityFactory.create(
+            case=case, assertion_date=date(2008, 1, 1)
+        )
+        cohort.cases.set([case])
+
+        distribution = Distribution.calculate(cohort, "ageAtDiagnosis")
+        self.assertEqual(len(distribution.items), 1)
+        self.assertEqual(distribution.items[0].category, "None")
+        self.assertEqual(distribution.items[0].counts, 1)
+        self.assertEqual(distribution.items[0].percentage, 100.0)

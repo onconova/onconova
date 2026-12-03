@@ -94,6 +94,21 @@ def anonymize_age(age: Age) -> AgeBin:
     raise ValueError(f"Age {age} is out of valid range")
 
 
+def anonymize_optional_age(age: Age | None) -> AgeBin | None:
+    """Bin an age that may be missing or impossible.
+
+    A diagnosis date before the anonymized birth date yields a negative age.
+    ``anonymize_age`` rejects that value, which would fail the whole response.
+    This returns ``None`` instead so the rest of the record can still be shown.
+    """
+    if age is None:
+        return None
+    try:
+        return anonymize_age(age)
+    except ValueError:
+        return None
+
+
 def anonymize_personal_date(original_date: datetime | date | str) -> date:
     """
     Anonymize a date by returning only the year.
@@ -234,9 +249,10 @@ class AnonymizationMixin:
         # Go over all fields configured to be anonymized
         for field in self.__anonymization_fields__:
 
-            # If the field has no value, no need to anonymize
+            # If the field has no value, no need to anonymize.
+            # Preserve falsy numeric values such as Age(0) so they are still binned.
             value = getattr(self, field)
-            if not value:
+            if value is None or value == "":
                 continue
 
             # Use field-specific anonymizer if available, else fallback
