@@ -3,6 +3,7 @@ Django settings module for the Onconova server application.
 
 This module configures environment variables, security, authentication, database, logging, and other core settings for the Onconova Django project.
 """
+import logging
 import os
 import socket
 import tomllib  # type: ignore
@@ -32,6 +33,15 @@ if BASE_DIR.joinpath("pyproject.toml").exists():
     """
 else:
     VERSION = "unknown"
+
+ONCONOVA_LOGGING_LEVEL = os.getenv("LOG_LEVEL", "INFO").strip().upper()
+if ONCONOVA_LOGGING_LEVEL not in logging.getLevelNamesMapping():
+    ONCONOVA_LOGGING_LEVEL = "INFO"
+"""
+Global server log level from the `LOG_LEVEL` environment variable (default `INFO`).
+Applied to all Django `LOGGING` handlers, named loggers, and `root`. At `DEBUG`,
+matching requests log parameterized SQL query templates with bound parameter counts.
+"""
 
 DEBUG = os.getenv("ENVIRONMENT") == "development"
 """
@@ -452,7 +462,8 @@ USE_TZ = False  # Do not make datetimes timezone-aware by default
 # Ensure logs directory exists
 try:
     mkdir_p("/app/logs")
-except PermissionError: pass
+except (PermissionError, OSError):
+    pass
 # Logger settings
 LOGGING = {
     "version": 1,
@@ -477,7 +488,7 @@ LOGGING = {
     },
     "handlers": {
         "audit_file": {
-            "level": "INFO",
+            "level": ONCONOVA_LOGGING_LEVEL,
             "class": "logging.handlers.TimedRotatingFileHandler",
             "when": "midnight",
             "filename": "/app/logs/logfile.log",
@@ -485,17 +496,17 @@ LOGGING = {
             "backupCount": 31,
         },
         "audit_console": {
-            "level": "INFO",
+            "level": ONCONOVA_LOGGING_LEVEL,
             "class": "logging.StreamHandler",
             "formatter": "audit_logfmt",
         },
         "error_console": {
-            "level": "ERROR",
+            "level": ONCONOVA_LOGGING_LEVEL,
             "class": "logging.StreamHandler",
             "formatter": "error_verbose",
         },
         "error_file": {
-            "level": "ERROR",
+            "level": ONCONOVA_LOGGING_LEVEL,
             "class": "logging.handlers.TimedRotatingFileHandler",
             "when": "midnight",
             "filename": "/app/logs/error.log",
@@ -503,15 +514,25 @@ LOGGING = {
             "backupCount": 31,
         },
     },
+    "root": {
+        "handlers": ["error_console"],
+        "level": ONCONOVA_LOGGING_LEVEL,
+    },
     "loggers": {
         "audit": {
             "handlers": ["audit_file", "audit_console"],
-            "level": "INFO",
+            "level": ONCONOVA_LOGGING_LEVEL,
             "propagate": False,
         },
         "error": {
             "handlers": ["error_file", "error_console"],
-            "level": "ERROR",
+            "level": ONCONOVA_LOGGING_LEVEL,
+            "propagate": False,
+        },
+        # Parameterized ORM SQL query template and bound parameter count for POST /matching/count when LOG_LEVEL=DEBUG (see analytics/matching.py)
+        "onconova.analytics.matching": {
+            "handlers": ["error_console"],
+            "level": ONCONOVA_LOGGING_LEVEL,
             "propagate": False,
         },
     },
